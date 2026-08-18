@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GitPulse - GitHub User Activity & Analytics</title>
+    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='images/github.png') }}">
+
+    <!-- Meta tags for SEO -->
+    <meta name="description"
+        content="Search and analyze recent GitHub user activity, contributions, repository engagement, and view beautiful interactive charts.">
+    <meta name="keywords"
+        content="github, user activity, gitpulse, analytics, github events, github contributions, search history">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- ChartJS via CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Custom Style -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+    <div class="glass-bg"></div>
+    <div class="glow-orb orb-1"></div>
+    <div class="glow-orb orb-2"></div>
+
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo">
+                <img src="{{ url_for('static', filename='images/github.png') }}" alt="GitHub Logo" class="logo-spinner">
+                <h1>GitPulse</h1>
+            </div>
+            <p class="tagline">Explore and analyze recent GitHub activity in real-time</p>
+        </header>
+
+        <!-- Search Section -->
+        <section class="search-section">
+            <form id="search-form" class="search-form">
+                <div class="search-input-wrapper">
+                    <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                    <input type="text" id="username-input" placeholder="Enter GitHub username (e.g. torvalds)" required
+                        autocomplete="off">
+                </div>
+                <button type="submit" class="search-btn">
+                    <span>Analyze</span>
+                    <i class="fa-solid fa-chart-line"></i>
+                </button>
+            </form>
+
+            <!-- Search History -->
+            <div class="search-history-container" id="search-history-container" style="display: none;">
+                <span class="history-label">Recent searches:</span>
+                <div class="history-pills" id="history-pills">
+                    <!-- History pills will be inserted here dynamically -->
+                </div>
+                <button class="clear-history-btn" id="clear-history-btn" title="Clear history">
+                    <i class="fa-solid fa-trash-can"></i>
+                </button>
+            </div>
+        </section>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Alert / Error message -->
+            <div class="alert-box error" id="error-alert" style="display: none;">
+                <i class="fa-solid fa-circle-exclamation alert-icon"></i>
+                <span class="alert-message" id="error-message">User not found</span>
+                <button class="close-alert-btn" id="close-alert-btn">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Loading Spinner / Skeletons -->
+            <div class="loading-state" id="loading-state" style="display: none;">
+                <div class="pulse-loader"></div>
+                <p>Retrieving GitHub profile and compiling analytics...</p>
+            </div>
+
+            <!-- Back Button Container (hidden initially) -->
+            <div class="back-btn-container" id="back-btn-container" style="display: none;">
+                <button class="back-btn" id="back-btn">
+                    <i class="fa-solid fa-arrow-left"></i>
+                    <span>Back to Search</span>
+                </button>
+            </div>
+
+            <!-- Dashboard Content (hidden initially) -->
+            <div class="dashboard-grid" id="dashboard" style="display: none;">
+
+                <!-- Left Sidebar: Profile Card -->
+                <aside class="dashboard-sidebar">
+                    <div class="profile-card card fade-in">
+                        <div class="profile-header">
+                            <div class="avatar-wrapper">
+                                <img id="user-avatar" src="" alt="User Avatar">
+                                <a id="user-github-link" href="#" target="_blank" class="github-profile-badge"
+                                    title="Open GitHub Profile">
+                                    <i class="fa-brands fa-github"></i>
+                                </a>
+                            </div>
+                            <h2 id="user-fullname">Full Name</h2>
+                            <p id="user-username" class="username">@username</p>
+                        </div>
+
+                        <p id="user-bio" class="bio">Web developer and designer focusing on sleek interfaces.</p>
+
+                        <div class="profile-meta">
+                            <div class="meta-item" id="meta-location-row">
+                                <i class="fa-solid fa-location-dot"></i>
+                                <span id="user-location">Location</span>
+                            </div>
+                            <div class="meta-item" id="meta-company-row">
+                                <i class="fa-solid fa-building"></i>
+                                <span id="user-company">Company</span>
+                            </div>
+                            <div class="meta-item" id="meta-blog-row">
+                                <i class="fa-solid fa-link"></i>
+                                <a id="user-blog" href="#" target="_blank">Website</a>
+                            </div>
+                            <div class="meta-item">
+                                <i class="fa-solid fa-calendar-days"></i>
+                                <span>Joined <span id="user-joined">Date</span></span>
+                            </div>
+                        </div>
+
+                        <!-- Stats Overview grid -->
+                        <div class="profile-stats">
+                            <div class="stat-box">
+                                <span id="stat-repos" class="stat-number">0</span>
+                                <span class="stat-label">Repositories</span>
+                            </div>
+                            <div class="stat-box">
+                                <span id="stat-followers" class="stat-number">0</span>
+                                <span class="stat-label">Followers</span>
+                            </div>
+                            <div class="stat-box">
+                                <span id="stat-following" class="stat-number">0</span>
+                                <span class="stat-label">Following</span>
+                            </div>
+                        </div>
+                    </div>
+                </aside>
+
+                <!-- Center/Right Main Section -->
+                <section class="dashboard-body">
+
+                    <!-- Analytics Summary Cards -->
+                    <div class="analytics-row flex-card-row">
+                        <!-- Chart 1: Event Distribution -->
+                        <div class="chart-card card fade-in delay-1">
+                            <h3><i class="fa-solid fa-chart-pie header-icon"></i>Activity Distribution</h3>
+                            <div class="chart-container">
+                                <canvas id="event-distribution-chart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Chart 2: Recent Activity Timeline -->
+                        <div class="chart-card card fade-in delay-1">
+                            <h3><i class="fa-solid fa-chart-line header-icon"></i>Activity Timeline</h3>
+                            <div class="chart-container">
+                                <canvas id="activity-timeline-chart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Top Repos and Activity Timeline lists -->
+                    <div class="content-row">
+
+                        <!-- Top Active Repos -->
+                        <div class="repos-card card fade-in delay-2">
+                            <h3><i class="fa-solid fa-star header-icon"></i>Most Active Repositories</h3>
+                            <div class="inactive-state" id="no-repos-state" style="display: none;">
+                                <i class="fa-solid fa-folder-open"></i>
+                                <p>No repository interactions found in recent events.</p>
+                            </div>
+                            <ul class="repo-list" id="repo-list">
+                                <!-- Top repos inserted dynamically -->
+                            </ul>
+                        </div>
+
+                        <!-- Activity Feed -->
+                        <div class="feed-card card fade-in delay-2">
+                            <div class="feed-header-wrapper">
+                                <h3><i class="fa-solid fa-list-check header-icon"></i>Recent Activity Feed</h3>
+                                <div class="filter-wrapper">
+                                    <select id="activity-filter" class="filter-dropdown">
+                                        <option value="all">All Events</option>
+                                        <option value="PushEvent">Commits</option>
+                                        <option value="PullRequestEvent">Pull Requests</option>
+                                        <option value="IssuesEvent">Issues</option>
+                                        <option value="WatchEvent">Stars</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="inactive-state" id="no-events-state" style="display: none;">
+                                <i class="fa-solid fa-timeline"></i>
+                                <p>No events found for this user in the last 90 days.</p>
+                            </div>
+                            <ul class="activity-feed" id="activity-feed">
+                                <!-- Events list inserted dynamically -->
+                            </ul>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Welcome Screen (shown initially) -->
+            <div class="welcome-screen card fade-in" id="welcome-screen">
+                <i class="fa-brands fa-github welcome-icon"></i>
+                <h2>Welcome to GitPulse</h2>
+                <p>Enter a GitHub username above to query profile information, compile repository engagement indicators,
+                    and visualize public activities.</p>
+                <div class="popular-suggestions">
+                    <p class="suggestions-title">Try searching popular developers:</p>
+                    <div class="suggestion-pills">
+                        <span class="suggestion-pill" data-username="torvalds">torvalds</span>
+                        <span class="suggestion-pill" data-username="octocat">octocat</span>
+                        <span class="suggestion-pill" data-username="gaearon">gaearon</span>
+                        <span class="suggestion-pill" data-username="yyx990803">yyx990803</span>
+                        <span class="suggestion-pill" data-username="tj">tj</span>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+        <p>&copy; 2026 GitPulse. Powered by the GitHub API.</p>
+    </footer>
+
+    <!-- Script file -->
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+
+</html>
